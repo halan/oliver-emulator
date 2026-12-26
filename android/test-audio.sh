@@ -54,6 +54,19 @@ device shell dumpsys audio >dist/audio.txt
 device shell dumpsys media.audio_flinger >dist/mixer.txt
 device logcat -d -t 300 | grep -E 'chromium|AudioTrack|AndroidRuntime' | tail -12 || true
 grep 'state:started.*USAGE_MEDIA' dist/audio.txt
+if [[ "$zipfile" == dist/test-*.zip ]]; then
+  cp dist/android-play.png "${zipfile%.zip}-android.png"
+  python3 - "$zipfile" <<'PYTHON'
+import sys
+from PIL import Image
+image=Image.open('dist/android-play.png')
+color=image.getpixel((image.width//2,image.height//2))[:3]
+print(sys.argv[1],color)
+channel = 1 if 'gba' in sys.argv[1] else 0
+assert color[channel]>200 and color[1-channel]<30
+PYTHON
+  exit 0
+fi
 if [[ "$zipfile" == dist/test.zip ]]; then
   cp dist/android-play.png dist/android-snes.png
   device shell input swipe "$((w*88/100))" "$((h*60/100))" "$((w*88/100))" "$((h*60/100))" 2000 &

@@ -75,10 +75,12 @@ const nes = new jsnes.NES({
 })
 
 const draw = () => ctx.putImageData(frame,0,0)
-let running=false,clock,request,started=false,snes=null,loading=false
+let running=false,clock,request,started=false,snes=null,system="nes",loading=false
 function tick(now){
   if(clock(now)){
-    if(snes)snes.frame()
+    if(snes){
+      try{snes.frame()}catch(error){toggle();showError(error);return}
+    }
     else {nes.frame();draw()}
   }
   request=requestAnimationFrame(tick)
@@ -92,7 +94,7 @@ function press(source,ids=[]){
   for(const el of buttons){
     const id=Number(el.dataset.id)
     const active=down.has(id)
-    if(active===el.classList.contains('active')) continue
+    if(active===el.classList.contains('active') || (active && !el.getClientRects().length))continue
     el.classList.toggle('active',active)
     if(snes)snes.input(id,active)
     else if(active && id<8) nes.buttonDown(1,id)
@@ -152,6 +154,7 @@ function toggle(){
   if(!running){
     cancelAnimationFrame(request)
     held.clear()
+    resetStick()
     press(null)
     $('#play').textContent='▶ Continuar'
     stopAudio()
@@ -202,7 +205,23 @@ for(const el of [pad,...buttons.filter(b=>!pad.contains(b))]){
 pad.onpointermove=e=>{
   if(running && pad.hasPointerCapture(e.pointerId)) direction(e)
 }
-const keys={KeyX:0,KeyZ:1,KeyS:8,KeyA:9,KeyQ:10,KeyW:11,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7}
+const stick=$('#stick')
+function resetStick(){
+  snes?.stick?.(0,0)
+  stick.firstElementChild.style.transform=''
+}
+function moveStick(e){
+  if(!running || !stick.hasPointerCapture(e.pointerId))return
+  const r=stick.getBoundingClientRect()
+  const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2
+  const scale=Math.max(r.width*.32,Math.hypot(dx,dy))
+  snes?.stick?.(dx/scale,-dy/scale)
+  stick.firstElementChild.style.transform='translate('+dx/scale*70+'%,'+dy/scale*70+'%)'
+}
+stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);moveStick(e)}
+stick.onpointermove=moveStick
+stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=resetStick
+const keys={KeyI:12,KeyK:13,KeyJ:14,KeyL:15,KeyC:2,KeyX:0,KeyZ:1,KeyS:8,KeyA:9,KeyQ:10,KeyW:11,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7}
 document.onkeydown=e=>{
   if(e.code==='Space'||e.code in keys){
     e.preventDefault()
@@ -232,10 +251,13 @@ function cartridgeCRC(rom){
   return (~crc)>>>0
 }
 async function load(data){
-  const rom=atob(data)
-  const isNes=rom.slice(0,4)==='NES\x1a'
+  const bytes=typeof data==='string'?binaryBytes(atob(data)):data
+  const type=systemFor(bytes)
+  const rom=['nes','snes'].includes(type)?(typeof data==='string'?atob(data):binaryString(bytes)):null
+  const previous=snes
+  const isNes=type==='nes'
   if(!isNes){
-    snes=await openSnes(rom)
+    snes=type==='snes'?await openSnes(rom):type==='n64'?await open64(bytes):await openHandheld(bytes,type)
     quickStart=false
     snes.frame()
   }else{
@@ -257,8 +279,12 @@ async function load(data){
     }else nes.frame()
     draw()
   }
-  document.body.classList.toggle('snes',!!snes)
-  $('strong').textContent=snes?'OLIVER • SNES':'OLIVER'
+  previous?.close?.()
+  system=type
+  document.body.className=type
+  ctx.canvas.hidden=type==='n64'
+  $('[data-id="2"]').textContent=type==='n64'?'Z':'SELECT'
+  $('strong').textContent=type==='nes'?'OLIVER':'OLIVER • '+type.toUpperCase()
   $('#play').textContent='▶ Jogar'
   $('#pause').hidden=false
 }
@@ -295,20 +321,21 @@ function busy(value){
   loading=value
   $('#pick').disabled=$('#play').disabled=$('#pause').disabled=value
 }
+function binaryString(bytes){
+  let binary=''
+  for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
+  return binary
+}
 async function useRom(archive,index){
   busy(true)
   try{
     const bytes=archive.read(index)
-    let binary=''
-    for(let i=0;i<bytes.length;i+=8192)
-      binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
-    const data=btoa(binary)
-    await load(data)
+    await load(bytes)
     try{
-      if(data.length>4000000){
-        await largeRom(data)
+      if(bytes.length>2900000){
+        await largeRom(bytes)
         localStorage.setItem(key,'indexed')
-      }else localStorage.setItem(key,data)
+      }else localStorage.setItem(key,btoa(binaryString(bytes)))
     }catch{alert('O jogo abriu, mas não foi possível guardar a ROM.')}
   }catch(error){showError(error)}finally{busy(false)}
 }
@@ -318,8 +345,14 @@ file.onchange=async()=>{
   file.value=''
   closeChoices()
   try{
-    if(f.size>16*1024*1024)throw Error('O arquivo ultrapassa 16 MB.')
-    const archive=openArchive(new Uint8Array(await f.arrayBuffer()),fflate.unzipSync)
+    if(f.size>72*1024*1024)throw Error('O arquivo ultrapassa 72 MB.')
+    await importBytes(new Uint8Array(await f.arrayBuffer()))
+  }catch(error){showError(error)}
+}
+async function importBytes(bytes){
+  closeChoices()
+  try{
+    const archive=openArchive(bytes,fflate.unzipSync)
     if(archive.names.length<2)return useRom(archive,0)
     choices.add(new Option('Escolha um jogo…',''))
     archive.names.forEach((name,i)=>choices.add(new Option(name,String(i))))

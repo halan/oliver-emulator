@@ -8,3 +8,9 @@ Oliver.html
 dist/
 *.sfc
 *.smc
+*.gb
+*.gbc
+*.gba
+*.n64
+*.v64
+*.z64

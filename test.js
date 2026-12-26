@@ -13,6 +13,8 @@ function checkTiming(){
   }
 }
 async function check(){
+  if(process.argv.includes('--mac'))return require('node:child_process').execFileSync('dist/check-mac',[],{stdio:'inherit'})
+  if(process.argv.includes('--extra')) return require('./test-extra')
   checkTiming()
   if(process.argv.includes('--android')) return require('node:child_process').execFileSync('bash',['android/test-audio.sh',...process.argv.slice(3)],{stdio:'inherit'})
   const browser=await chromium.launch()

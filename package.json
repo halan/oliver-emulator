@@ -4,13 +4,16 @@
   "dependencies": {
     "jsnes": "3.1.0",
     "fflate": "0.8.4",
-    "@wasm-gaming/snes9x-wasm": "0.3.1"
+    "@wasm-gaming/snes9x-wasm": "0.3.1",
+    "@wasm-gaming/mgba-wasm": "0.3.1"
   },
   "scripts": {
     "build": "node build.js",
     "check": "node test.js",
     "test": "node test.js",
-    "dev": "open -a \"Google Chrome\" Oliver.html"
+    "mac": "bash macos/build.sh",
+    "dev": "open \"dist/Oliver Arcade.app\"",
+    "browser": "open -a \"Google Chrome\" Oliver.html"
   },
   "devDependencies": {
     "playwright-core": "1.59.1"
