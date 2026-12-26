@@ -2,6 +2,7 @@ const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 async function check(){
+  if(process.argv.includes('--android')) return require('node:child_process').execFileSync('bash',['android/test-audio.sh'],{stdio:'inherit'})
   const browser=await chromium.launch()
   try{
     const page=await browser.newPage({viewport:{width:1024,height:640},hasTouch:true})
@@ -12,6 +13,11 @@ async function check(){
     await page.screenshot({path:'/tmp/oliver-title.png'})
     await page.tap('#play')
     await page.waitForTimeout(500)
+    assert(await page.evaluate(()=>audio.state==='running' && next>0))
+    await page.tap('#sound')
+    await page.waitForFunction(()=>muted && audio.state==='suspended')
+    await page.tap('#sound')
+    await page.waitForFunction(()=>!muted && audio.state==='running' && next>0)
     await page.evaluate(()=>{
       for(let i=0;i<720;i++)nes.frame()
       for(const [id,n] of [[7,80],[4,55],[0,190]]){
@@ -74,6 +80,27 @@ async function check(){
       assert(await page.evaluate(()=>running))
       assert.deepEqual(errors,[])
     }
+    await page.addInitScript(()=>{
+      window.playing=false
+      window.blocks=0
+      window.OliverAudio={
+        start(){return window.playing=true},
+        stop(){window.playing=false},
+        write(data){
+          if(!window.playing || atob(data).length!==2048)throw Error('Invalid PCM')
+          if(/[^\x00]/.test(atob(data)))window.blocks++
+          return true
+        }
+      }
+    })
+    await page.goto(pathToFileURL('Oliver.html').href)
+    await page.tap('#play')
+    await page.waitForFunction(()=>window.blocks>2)
+    await page.tap('#pause')
+    assert.equal(await page.evaluate(()=>window.playing),false)
+    await page.tap('#play')
+    assert.equal(await page.evaluate(()=>window.playing),true)
+    assert.deepEqual(errors,[])
     console.log('OK')
   } finally {await browser.close()}
 }

@@ -9,13 +9,17 @@ import android.webkit.*;
 
 public final class MainActivity extends Activity {
     private WebView game;
+    private final GameAudio audio = new GameAudio();
     private ValueCallback<Uri[]> pending;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         game = new WebView(this);
+        game.addJavascriptInterface(audio, "OliverAudio");
         WebSettings settings = game.getSettings();
         settings.setJavaScriptEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -59,11 +63,13 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPause() {
         game.evaluateJavascript("window.dispatchEvent(new Event('blur'))", null);
+        audio.setForeground(false);
         game.onPause();
         super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
+        audio.setForeground(true);
         game.onResume();
     }
     @Override protected void onDestroy() {

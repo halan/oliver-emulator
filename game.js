@@ -3,8 +3,52 @@ const ctx = $('canvas').getContext('2d',{alpha:false})
 const frame = ctx.createImageData(256,240)
 const pixels = new Uint32Array(frame.data.buffer)
 let audio, gain, next = 0, count = 0, muted = false
+let nativeOutput=false
+const pcm = new Int16Array(1024)
+const pcmBytes = new Uint8Array(pcm.buffer)
+function soundLabel(){
+  const ready=nativeOutput || audio?.state==='running'
+  $('#sound').textContent=muted?'Sem som':running && !ready?'Ativar som':'Som ligado'
+}
+function stopAudio(){
+  count=next=0
+  if(nativeOutput) window.OliverAudio.stop()
+  nativeOutput=false
+  audio?.suspend().catch(soundLabel)
+  soundLabel()
+}
+function startAudio(useNative=true){
+  if(!running || muted)return soundLabel()
+  if(useNative && window.OliverAudio){
+    try{nativeOutput=window.OliverAudio.start()}catch{nativeOutput=false}
+    if(nativeOutput)return soundLabel()
+  }
+  try{
+    if(!audio || audio.state==='closed'){
+      audio=new AudioContext()
+      gain=audio.createGain()
+      gain.gain.value=.85
+      gain.connect(audio.destination)
+      audio.onstatechange=soundLabel
+    }
+    audio.resume().then(soundLabel,soundLabel)
+  }catch{audio=null}
+  soundLabel()
+}
 const samples = new Float32Array(1024)
 function sample(left,right){
+  if (!running || muted) return
+  if(nativeOutput){
+    pcm[count++]=Math.max(-32768,Math.min(32767,(left+right)*16384))
+    if(count===pcm.length){
+      count=0
+      if(!window.OliverAudio.write(btoa(String.fromCharCode(...pcmBytes)))){
+        stopAudio()
+        startAudio(false)
+      }
+    }
+    return
+  }
   if (!audio || audio.state !== 'running') return
   samples[count++] = (left+right)*0.5
   if(count !== samples.length) return
@@ -66,18 +110,10 @@ function toggle(){
     held.clear()
     press(null)
     $('#play').textContent='▶ Continuar'
-    audio?.suspend()
+    stopAudio()
     return
   }
-  if(!audio && window.AudioContext){
-    try{
-      audio=new AudioContext()
-      gain=audio.createGain()
-      gain.gain.value=muted?0:.45
-      gain.connect(audio.destination)
-    }catch{audio=null}
-  }
-  audio?.resume()
+  startAudio()
   if(!started && personal){
     started=true
     nes.buttonDown(1,3)
@@ -89,9 +125,10 @@ function toggle(){
 }
 $('#play').onclick=$('#pause').onclick=toggle
 $('#sound').onclick=()=>{
+  if(running && !muted && !nativeOutput && audio?.state!=='running')return startAudio()
   muted=!muted
-  if(gain) gain.gain.value=muted?0:.45
-  $('#sound').textContent=muted?'Sem som':'Som ligado'
+  if(muted)stopAudio()
+  else startAudio()
 }
 $('#full').hidden=!document.fullscreenEnabled
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()

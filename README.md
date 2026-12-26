@@ -21,3 +21,9 @@ Para uso local com Super Mario Bros. 3 (USA Rev 1), passe o caminho do arquivo .
 ## Testes
 
 Instale o Chromium com `npx playwright-core install chromium`. Gere a variante pessoal do HTML e rode `npm run check` para testar o jogo, multitoque e pausa. Com ambos os APKs gerados, o teste também confere a seleção e reabertura da ROM no HTML extraído do APK público.
+
+## Áudio
+
+O APK envia o som do jogo ao AudioTrack do Android a 48 kHz. As teclas de volume ajustam a mídia durante o jogo. Se a saída nativa falhar ao iniciar, o app tenta Web Audio. Toque em **Ativar som** se o navegador suspender o áudio.
+
+Para testar com um dispositivo virtual Android, configure ANDROID_HOME, ANDROID_AVD_HOME e AVD_NAME. Gere o APK pessoal e execute `npm run check -- --android`. O teste abre uma instância temporária do AVD na porta 5584 e verifica a saída de áudio no sistema.
