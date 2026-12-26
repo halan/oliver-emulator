@@ -17,6 +17,9 @@ main{grid-column:2;grid-row:2;width:min(100%,calc((100vh - 134px)*1.06667));widt
 canvas{display:block;width:100%;image-rendering:pixelated;background:black}
 aside{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#07112466}
 [hidden]{display:none}
+#diagnostics{position:absolute;z-index:3;top:56px;right:2%;background:#102139;border:1px solid #54728c;padding:14px;border-radius:16px;box-shadow:0 6px 20px #0008;text-align:center}
+#report{display:block;margin:0 auto 12px;font-size:14px}
+#diagnostics button{padding:10px;font-size:14px}
 #choices{max-width:94%;padding:12px;font-size:16px;border-radius:10px}
 #play{background:#ffcf56;color:#16243c;box-shadow:0 5px #bd7732;font-size:clamp(18px,3vw,32px);padding:.5em 1.3em}
 #pad,#actions{width:min(90%,34vh,300px);aspect-ratio:1;display:grid;align-self:end;margin-bottom:4vh}
@@ -41,7 +44,13 @@ footer{grid-row:3}
 header{gap:4px}header button{font-size:13px;padding:6px}strong{font-size:15px;letter-spacing:1px}
 }
 </style>
-<header><strong>OLIVER</strong><button id="pick" hidden>ROM</button><input hidden type="file" id="file"><button id="sound">Som ligado</button><button id="pause">Pausa</button><button id="full">Tela cheia</button></header>
+<header><strong>OLIVER</strong><button id="pick" hidden>ROM</button><input hidden type="file" id="file"><button id="testSound">Teste de som</button><button id="sound">Som ligado</button><button id="pause">Pausa</button><button id="full">Tela cheia</button></header>
+<section id="diagnostics" hidden>
+<output id="report"></output>
+<button id="media">Android</button>
+<button id="web">Web Audio</button>
+<button id="done">Fechar</button>
+</section>
 <div id="pad"><button data-id="4">▲</button><button data-id="6">◀</button><button data-id="7">▶</button><button data-id="5">▼</button></div>
 <main><canvas width="256" height="240"></canvas><aside><button id="play">▶ Jogar</button><select id="choices" hidden aria-label="Jogo no ZIP"></select></aside></main>
 <div id="actions"><button data-id="1">B</button><button data-id="0">A</button></div>

@@ -9,12 +9,13 @@ import android.webkit.*;
 
 public final class MainActivity extends Activity {
     private WebView game;
-    private final GameAudio audio = new GameAudio();
+    private GameAudio audio;
     private ValueCallback<Uri[]> pending;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+        audio = new GameAudio(getSystemService(android.media.AudioManager.class));
         game = new WebView(this);
         game.addJavascriptInterface(audio, "OliverAudio");
         WebSettings settings = game.getSettings();

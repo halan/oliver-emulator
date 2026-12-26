@@ -13,16 +13,51 @@ for i in {1..90}; do
   if [[ "$(device shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
   sleep 1
 done
-device install --no-incremental -r dist/Oliver-Pessoal.apk
+zipfile=${1:-}
+apk=dist/Oliver-Pessoal.apk
+if [[ -n "$zipfile" ]]; then
+  apk=dist/Oliver-NES.apk
+  sleep 5
+  device shell mkdir -p /sdcard/Download
+  device push "$zipfile" /sdcard/Download/OliverTest.zip
+  device shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/OliverTest.zip
+fi
+device install --no-incremental -r "$apk"
 device shell am start -W -n br.com.halan.oliveremu/.MainActivity
 sleep 3
 device exec-out screencap -p >dist/android-start.png
 read -r w h <<< "$(device shell wm size | head -1 | sed 's/.*: //;s/x/ /' | tr -d '\r')"
 device shell input tap "$((w/2))" "$((h/2))"
-sleep 3
+if [[ -n "$zipfile" ]]; then
+  sleep 2
+  device exec-out screencap -p >dist/picker.png
+  device shell uiautomator dump /sdcard/picker.xml
+  device exec-out cat /sdcard/picker.xml >dist/picker.xml
+  coords=$(python3 - <<'PYTHON'
+import re, xml.etree.ElementTree as ET
+for node in ET.parse("dist/picker.xml").iter("node"):
+    if "OliverTest" in node.get("text",""):
+        a,b,c,d=map(int,re.findall(r"\d+",node.get("bounds")))
+        print((a+c)//2,(b+d)//2)
+        break
+else: raise SystemExit("Test archive missing in picker")
+PYTHON
+)
+  device shell input tap $coords
+  sleep 2
+  device exec-out screencap -p >dist/selected.png
+  device shell input tap "$((w/2))" "$((h/2))"
+fi
+sleep 4
 device exec-out screencap -p >dist/android-play.png
 device shell dumpsys audio >dist/audio.txt
 device shell dumpsys media.audio_flinger >dist/mixer.txt
 device logcat -d -t 300 | grep -E 'chromium|AudioTrack|AndroidRuntime' | tail -12 || true
-grep -i 'USAGE_GAME' dist/audio.txt |head
-grep -i 'USAGE_GAME' dist/audio.txt |grep -i started >/dev/null
+grep 'state:started.*USAGE_MEDIA' dist/audio.txt
+grep -A 8 'Signal power history (resolution: 50' dist/mixer.txt
+python3 - <<'PYTHON'
+import re
+text=open('dist/mixer.txt').read().split('Signal power history (resolution: 50.0 ms):',1)[1].split('\n\n')[0]
+levels=re.findall(r' -[0-9]+\.[0-9]+',text)
+assert len(levels)>20, 'Expected sustained audio after starting the game'
+PYTHON

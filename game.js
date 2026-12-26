@@ -3,7 +3,9 @@ const ctx = $('canvas').getContext('2d',{alpha:false})
 const frame = ctx.createImageData(256,240)
 const pixels = new Uint32Array(frame.data.buffer)
 let audio, gain, next = 0, count = 0, muted = false
-let nativeOutput=false
+let nativeOutput=false, testing=false, testTimer
+let preferWeb=false
+try{preferWeb=localStorage.getItem('audioMode')==='web'}catch{}
 const pcm = new Int16Array(1024)
 const pcmBytes = new Uint8Array(pcm.buffer)
 function soundLabel(){
@@ -17,8 +19,8 @@ function stopAudio(){
   audio?.suspend().catch(soundLabel)
   soundLabel()
 }
-function startAudio(useNative=true){
-  if(!running || muted)return soundLabel()
+function startAudio(useNative=!preferWeb){
+  if((!running && !testing) || muted)return soundLabel()
   if(useNative && window.OliverAudio){
     try{nativeOutput=window.OliverAudio.start()}catch{nativeOutput=false}
     if(nativeOutput)return soundLabel()
@@ -37,9 +39,11 @@ function startAudio(useNative=true){
 }
 const samples = new Float32Array(1024)
 function sample(left,right){
-  if (!running || muted) return
+  if ((!running && !testing) || muted) return
+  // Lift quiet passages with soft limiting, without changing system volume.
+  const signal=Math.tanh((left+right)*1.35)
   if(nativeOutput){
-    pcm[count++]=Math.max(-32768,Math.min(32767,(left+right)*16384))
+    pcm[count++]=signal*32767
     if(count===pcm.length){
       count=0
       if(!window.OliverAudio.write(btoa(String.fromCharCode(...pcmBytes)))){
@@ -50,7 +54,7 @@ function sample(left,right){
     return
   }
   if (!audio || audio.state !== 'running') return
-  samples[count++] = (left+right)*0.5
+  samples[count++] = signal
   if(count !== samples.length) return
   count = 0
   if(next > audio.currentTime + .12) return
@@ -99,7 +103,50 @@ function press(source,ids=[]){
     else nes.buttonUp(1,id)
   }
 }
+function endTest(){
+  clearInterval(testTimer)
+  if(testing)stopAudio()
+  testing=false
+  $('#diagnostics').hidden=true
+}
+function testSound(web){
+  endTest()
+  if(running)toggle()
+  muted=false
+  testing=true
+  preferWeb=web
+  try{localStorage.setItem('audioMode',web?'web':'android')}catch{}
+  $('#diagnostics').hidden=false
+  $('#media').hidden=!window.OliverAudio
+  $('#report').textContent='Testando…'
+  startAudio()
+  let block=0
+  testTimer=setInterval(()=>{
+    if(block<20){
+      for(let i=0;i<1024;i++){
+        const n=block*1024+i
+        const tone=.08*Math.sin(2*Math.PI*660*n/48000)*Math.min(1,n/480,(20480-n)/480)
+        sample(tone,tone)
+      }
+    }
+    if(++block===16){
+      const mode=nativeOutput?'Android':audio?.state==='running'?'Web Audio':'Sem saída'
+      const status=window.OliverAudio?.status?.() || ''
+      $('#report').textContent=[mode,status].filter(Boolean).join(' · ')
+    }
+    if(block>=31){
+      clearInterval(testTimer)
+      stopAudio()
+      testing=false
+    }
+  },21)
+}
+$('#testSound').onclick=()=>testSound(preferWeb || !window.OliverAudio)
+$('#media').onclick=()=>testSound(false)
+$('#web').onclick=()=>testSound(true)
+$('#done').onclick=endTest
 function toggle(){
+  endTest()
   if(!choices.hidden)closeChoices()
   if(!nes.rom){file.click();return}
   running=!running
@@ -114,7 +161,7 @@ function toggle(){
     return
   }
   startAudio()
-  if(!started && personal){
+  if(!started && quickStart){
     started=true
     nes.buttonDown(1,3)
     for(let i=0;i<5;i++) nes.frame()
@@ -125,6 +172,7 @@ function toggle(){
 }
 $('#play').onclick=$('#pause').onclick=toggle
 $('#sound').onclick=()=>{
+  endTest()
   if(running && !muted && !nativeOutput && audio?.state!=='running')return startAudio()
   muted=!muted
   if(muted)stopAudio()
@@ -167,24 +215,33 @@ document.onkeydown=e=>{
 }
 document.onkeyup=e=>press(e.code)
 document.oncontextmenu=()=>false
-window.onblur=()=>{if(running)toggle()}
+window.onblur=()=>{endTest();if(running)toggle()}
 document.onvisibilitychange=()=>{if(document.hidden&&running)toggle()}
 const file=$('#file')
 const key='oliver.nes'
-let personal=false
+let quickStart=false
 const choices=$('#choices')
 $('#pick').onclick=()=>{
   if(running) toggle()
   file.click()
 }
+function cartridgeCRC(rom){
+  let crc=-1
+  for(let i=0;i<rom.length;i++){
+    crc^=rom.charCodeAt(i)
+    for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
+  }
+  return (~crc)>>>0
+}
 function load(data){
-  personal=data===bundled
   const rom=atob(data)
   if(rom.slice(0,4)!=='NES\x1a' || rom.length<16+16384*rom.charCodeAt(4)+8192*rom.charCodeAt(5)) throw Error()
+  // Apply the quick start only to the tested cartridge revision.
+  quickStart=rom.length===393232 && cartridgeCRC(rom)===0x0b742b33
   nes.loadROM(rom)
   started=false
-  if(personal){
-    // Skip the curtain only for the personal build.
+  if(quickStart){
+    // Stop at the title menu until the player taps Play.
     for(let i=0;i<9;i++) nes.frame()
     nes.buttonDown(1,3)
     for(let i=0;i<10;i++) nes.frame()
