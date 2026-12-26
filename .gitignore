@@ -1,0 +1,8 @@
+node_modules/
+*.nes
+*.zip
+Oliver.html
+.DS_Store
+
+.android-signing/
+dist/
