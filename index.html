@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102139">
-<title>Oliver • Nintendinho</title>
+<title>Oliver • NES + SNES</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(ellipse at top,#244360,#101c32 80%);color:#f5f8ff;font:600 16px system-ui;height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-rows:56px 1fr 72px;grid-template-columns:24% 52% 24%;place-items:center;padding:0 max(8px,env(safe-area-inset-left))}
@@ -43,8 +43,27 @@ footer{grid-row:3}
 @media(max-height:480px),(max-width:540px){
 header{gap:4px}header button{font-size:13px;padding:6px}strong{font-size:15px;letter-spacing:1px}
 }
+body:not(.snes) [data-id="8"],body:not(.snes) [data-id="9"],body:not(.snes) [data-id="10"],body:not(.snes) [data-id="11"]{display:none}
+#actions [data-id="0"]{transform:translateY(-24%)}
+.snes #actions{position:relative;display:block}
+.snes #actions button{position:absolute;width:40%;transform:none;box-shadow:0 5px #081424;font-size:clamp(18px,3vw,38px)}
+.snes [data-id="0"]{right:0;top:30%}
+.snes [data-id="1"]{bottom:0;left:30%;background:#ffce51!important}
+.snes [data-id="8"]{top:0;left:30%;background:#4079e5!important}
+.snes [data-id="9"]{top:30%;left:0;background:#159978!important}
+.snes footer [data-id="10"],.snes footer [data-id="11"]{position:absolute;width:15%;min-width:54px;bottom:calc(92px + 4vh + min(22vw,34vh,300px));background:#48678b}
+.snes [data-id="10"]{left:5%}
+.snes [data-id="11"]{right:5%}
+.snes canvas{aspect-ratio:4/3;height:auto}
+@media(max-aspect-ratio:11/10),(max-height:420px){
+.snes footer [data-id="10"],.snes footer [data-id="11"]{bottom:auto;width:13%;min-width:38px;padding:10px}
+.snes footer button{min-width:70px;padding:10px}
+.snes [data-id="10"]{left:2%}
+.snes [data-id="11"]{right:2%}
+}
+@media(max-width:540px){strong{font-size:0}strong:before{font-size:14px}header{padding:0}header button{font-size:12px}}
 </style>
-<header><strong>OLIVER</strong><button id="pick" hidden>ROM</button><input hidden type="file" id="file"><button id="testSound">Teste de som</button><button id="sound">Som ligado</button><button id="pause">Pausa</button><button id="full">Tela cheia</button></header>
+<header><strong>OLIVER</strong><button id="pick">ROM</button><input hidden type="file" id="file"><button id="testSound">Teste de som</button><button id="sound">Som ligado</button><button id="pause">Pausa</button><button id="full">Tela cheia</button></header>
 <section id="diagnostics" hidden>
 <output id="report"></output>
 <button id="media">Android</button>
@@ -53,13 +72,18 @@ header{gap:4px}header button{font-size:13px;padding:6px}strong{font-size:15px;le
 </section>
 <div id="pad"><button data-id="4">▲</button><button data-id="6">◀</button><button data-id="7">▶</button><button data-id="5">▼</button></div>
 <main><canvas width="256" height="240"></canvas><aside><button id="play">▶ Jogar</button><select id="choices" hidden aria-label="Jogo no ZIP"></select></aside></main>
-<div id="actions"><button data-id="1">B</button><button data-id="0">A</button></div>
-<footer><button data-id="2">SELECT</button><button data-id="3">START</button></footer>
+<div id="actions"><button data-id="1">B</button><button data-id="0">A</button><button data-id="8">X</button><button data-id="9">Y</button></div>
+<footer><button data-id="10">L</button><button data-id="11">R</button><button data-id="2">SELECT</button><button data-id="3">START</button></footer>
 <!-- JSNES 3.1.0 by Ben Firshman and contributors
 /*LICENSE*/
 fflate 0.8.4
 /*MIT*/
+Snes9x via @wasm-gaming/snes9x-wasm 0.3.1
+/*SNES_LICENSE*/
 -->
+<script>
+/*SNES*/
+</script>
 <script>
 /*CORE*/
 </script>

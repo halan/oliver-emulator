@@ -7,11 +7,15 @@ if (process.argv[2]) {
   rom = Buffer.from(archive.read())
 }
 const core = read('node_modules/jsnes/dist/jsnes.min.js')
+const snes = 'node_modules/@wasm-gaming/snes9x-wasm/dist/snes9x/snes9x'
 const html = read('index.html')
+  .replace('/*SNES*/', () => read(snes+'.js'))
+  .replace('/*SNES_LICENSE*/', () => read('LICENSE-Snes9x.txt'))
   .replace('/*CORE*/', () => core)
   .replace('/*LICENSE*/', () => read('node_modules/jsnes/LICENSE'))
   .replace('/*ZIP*/', () => read('node_modules/fflate/umd/index.js'))
   .replace('/*MIT*/', () => read('node_modules/fflate/LICENSE'))
-  .replace('/*APP*/', () => read('archive.js') + '\n' + read('game.js'))
+  .replace('/*APP*/', () => ['archive.js','timing.js','snes.js','game.js'].map(read).join('\n'))
+  .replace('SNES_WASM',fs.readFileSync(snes+'.wasm').toString('base64'))
   .replace('ROM_DATA',rom.toString('base64'))
 fs.writeFileSync(process.argv[3] || 'Oliver.html',html)

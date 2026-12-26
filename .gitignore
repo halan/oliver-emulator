@@ -6,3 +6,5 @@ Oliver.html
 
 .android-signing/
 dist/
+*.sfc
+*.smc

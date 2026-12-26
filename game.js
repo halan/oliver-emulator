@@ -75,16 +75,11 @@ const nes = new jsnes.NES({
 })
 
 const draw = () => ctx.putImageData(frame,0,0)
-let running=false, last=0, elapsed=0, request, started=false
+let running=false,clock,request,started=false,snes=null,loading=false
 function tick(now){
-  elapsed += Math.min(66,now-last)
-  last=now
-  if(elapsed>=1000/60){
-    while(elapsed>=1000/60){
-      nes.frame()
-      elapsed-=1000/60
-    }
-    draw()
+  if(clock(now)){
+    if(snes)snes.frame()
+    else {nes.frame();draw()}
   }
   request=requestAnimationFrame(tick)
 }
@@ -99,8 +94,9 @@ function press(source,ids=[]){
     const active=down.has(id)
     if(active===el.classList.contains('active')) continue
     el.classList.toggle('active',active)
-    if(active) nes.buttonDown(1,id)
-    else nes.buttonUp(1,id)
+    if(snes)snes.input(id,active)
+    else if(active && id<8) nes.buttonDown(1,id)
+    else if(id<8) nes.buttonUp(1,id)
   }
 }
 function endTest(){
@@ -148,7 +144,8 @@ $('#done').onclick=endTest
 function toggle(){
   endTest()
   if(!choices.hidden)closeChoices()
-  if(!nes.rom){file.click();return}
+  if(loading)return
+  if(!snes && !nes.rom){file.click();return}
   running=!running
   $('aside').hidden=running
   $('#pause').textContent=running?'Pausa':'Voltar'
@@ -167,7 +164,8 @@ function toggle(){
     for(let i=0;i<5;i++) nes.frame()
     nes.buttonUp(1,3)
   }
-  last=performance.now()
+  clock=makeClock(snes?snes.fps:60)
+  clock(performance.now())
   request=requestAnimationFrame(tick)
 }
 $('#play').onclick=$('#pause').onclick=toggle
@@ -204,7 +202,7 @@ for(const el of [pad,...buttons.filter(b=>!pad.contains(b))]){
 pad.onpointermove=e=>{
   if(running && pad.hasPointerCapture(e.pointerId)) direction(e)
 }
-const keys={KeyX:0,KeyZ:1,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7}
+const keys={KeyX:0,KeyZ:1,KeyS:8,KeyA:9,KeyQ:10,KeyW:11,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7}
 document.onkeydown=e=>{
   if(e.code==='Space'||e.code in keys){
     e.preventDefault()
@@ -233,28 +231,40 @@ function cartridgeCRC(rom){
   }
   return (~crc)>>>0
 }
-function load(data){
+async function load(data){
   const rom=atob(data)
-  if(rom.slice(0,4)!=='NES\x1a' || rom.length<16+16384*rom.charCodeAt(4)+8192*rom.charCodeAt(5)) throw Error()
-  // Apply the quick start only to the tested cartridge revision.
-  quickStart=rom.length===393232 && cartridgeCRC(rom)===0x0b742b33
-  nes.loadROM(rom)
-  started=false
-  if(quickStart){
-    // Stop at the title menu until the player taps Play.
-    for(let i=0;i<9;i++) nes.frame()
-    nes.buttonDown(1,3)
-    for(let i=0;i<10;i++) nes.frame()
-    nes.buttonUp(1,3)
-    for(let i=0;i<110;i++) nes.frame()
-  }else nes.frame()
-  draw()
+  const isNes=rom.slice(0,4)==='NES\x1a'
+  if(!isNes){
+    snes=await openSnes(rom)
+    quickStart=false
+    snes.frame()
+  }else{
+    if(rom.length<16+16384*rom.charCodeAt(4)+8192*rom.charCodeAt(5)) throw Error()
+    // Apply the quick start only to the tested cartridge revision.
+    quickStart=rom.length===393232 && cartridgeCRC(rom)===0x0b742b33
+    nes.loadROM(rom)
+    snes=null
+    ctx.canvas.width=256
+    ctx.canvas.height=240
+    started=false
+    if(quickStart){
+      // Stop at the title menu until the player taps Play.
+      for(let i=0;i<9;i++) nes.frame()
+      nes.buttonDown(1,3)
+      for(let i=0;i<10;i++) nes.frame()
+      nes.buttonUp(1,3)
+      for(let i=0;i<110;i++) nes.frame()
+    }else nes.frame()
+    draw()
+  }
+  document.body.classList.toggle('snes',!!snes)
+  $('strong').textContent=snes?'OLIVER • SNES':'OLIVER'
   $('#play').textContent='▶ Jogar'
   $('#pause').hidden=false
 }
 function empty(){
   nes.rom=null
-  $('#play').textContent='Abrir .nes ou .zip'
+  $('#play').textContent='Abrir ROM ou ZIP'
   $('#pause').hidden=true
 }
 function closeChoices(){
@@ -266,14 +276,41 @@ function closeChoices(){
 function showError(error){
   alert(error.code || !(error instanceof Error) ? 'Não foi possível ler o arquivo. Confira o ZIP ou a ROM.' : error.message || 'ROM incompatível.')
 }
-function useRom(archive,index){
-  const bytes=archive.read(index)
-  let binary=''
-  for(let i=0;i<bytes.length;i+=8192)
-    binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
-  const data=btoa(binary)
-  load(data)
-  try{localStorage.setItem(key,data)}catch{alert('O jogo abriu, mas não foi possível guardar a ROM.')}
+function largeRom(data){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open('oliver',1)
+    req.onupgradeneeded=()=>req.result.createObjectStore('roms')
+    req.onerror=()=>reject(req.error)
+    req.onsuccess=()=>{
+      const db=req.result
+      const tx=db.transaction('roms',data?'readwrite':'readonly')
+      const store=tx.objectStore('roms')
+      const op=data?store.put(data,'last'):store.get('last')
+      tx.oncomplete=()=>{db.close();resolve(op.result)}
+      tx.onabort=()=>{db.close();reject(tx.error)}
+    }
+  })
+}
+function busy(value){
+  loading=value
+  $('#pick').disabled=$('#play').disabled=$('#pause').disabled=value
+}
+async function useRom(archive,index){
+  busy(true)
+  try{
+    const bytes=archive.read(index)
+    let binary=''
+    for(let i=0;i<bytes.length;i+=8192)
+      binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
+    const data=btoa(binary)
+    await load(data)
+    try{
+      if(data.length>4000000){
+        await largeRom(data)
+        localStorage.setItem(key,'indexed')
+      }else localStorage.setItem(key,data)
+    }catch{alert('O jogo abriu, mas não foi possível guardar a ROM.')}
+  }catch(error){showError(error)}finally{busy(false)}
 }
 file.onchange=async()=>{
   const f=file.files[0]
@@ -298,11 +335,16 @@ file.onchange=async()=>{
     }
   }catch(error){showError(error)}
 }
-try{
-  const data=localStorage.getItem(key) || bundled
-  if(data) load(data)
-  else empty()
-}catch{
-  if(bundled)load(bundled)
-  else empty()
+async function restore(){
+  busy(true)
+  try{
+    let data=localStorage.getItem(key) || bundled
+    if(data==='indexed')data=await largeRom()
+    if(data)await load(data)
+    else empty()
+  }catch{
+    if(bundled)await load(bundled)
+    else empty()
+  }finally{busy(false)}
 }
+restore()

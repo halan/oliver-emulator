@@ -1,7 +1,19 @@
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
+function checkTiming(){
+  for(const hz of [60,90,120]){
+    const step=require('./timing')(60)
+    let frames=0
+    for(let i=0;i<=hz*60;i++)if(step(i*1000/hz))frames++
+    assert.equal(frames,3600)
+    assert(step(60500))
+    assert(!step(60501))
+    console.log(hz+' Hz:',frames,'frames / 60 s')
+  }
+}
 async function check(){
+  checkTiming()
   if(process.argv.includes('--android')) return require('node:child_process').execFileSync('bash',['android/test-audio.sh',...process.argv.slice(3)],{stdio:'inherit'})
   const browser=await chromium.launch()
   try{
@@ -47,7 +59,7 @@ async function check(){
     assert.deepEqual(errors,[])
     const fs=require('node:fs')
     if(fs.existsSync('dist/Oliver-NES.apk') && fs.existsSync('dist/Oliver-Pessoal.apk')){
-      const extract=name=>require('node:child_process').execFileSync('unzip',['-p','dist/'+name+'.apk','assets/index.html']).toString()
+      const extract=name=>require('node:child_process').execFileSync('unzip',['-p','dist/'+name+'.apk','assets/index.html'],{maxBuffer:16000000}).toString()
       const pub=extract('Oliver-NES')
       assert(pub.includes("const bundled = ''"))
       const rom=Buffer.from(extract('Oliver-Pessoal').match(/const bundled = '([^']+)'/)[1],'base64')
@@ -82,6 +94,40 @@ async function check(){
       await page.tap('#play')
       await page.waitForTimeout(300)
       assert(await page.evaluate(()=>running && quickStart && started))
+      await page.tap('#pause')
+      await page.setViewportSize({width:1280,height:800})
+      const cart=require('./test-cartridge')
+      page.on('dialog',d=>{console.error(d.message());d.dismiss()})
+      page.on('pageerror',e=>console.error(e.message))
+      await upload({'test.sfc':cart()})
+      await page.waitForFunction(()=>!!snes && !loading,null,{timeout:5000})
+      assert(await page.evaluate(()=>snes.fps>59 && snes.fps<61))
+      await page.tap('#play')
+      const pixel=()=>page.evaluate(()=>Array.from(ctx.getImageData(100,100,1,1).data))
+      await page.waitForTimeout(500)
+      const normal=await pixel()
+      console.log('SNES',normal)
+      assert(normal.slice(0,3).some(x=>x>0))
+      await page.screenshot({path:'dist/snes.png'})
+      for(const id of [0,8,9,10,11]){
+        const b=await page.locator('[data-id="'+id+'"]').boundingBox()
+        await page.mouse.move(b.x+b.width/2,b.y+b.height/2)
+        await page.mouse.down()
+        await page.waitForTimeout(125)
+        assert.notDeepEqual(await pixel(),normal,'button '+id)
+        await page.mouse.up()
+        await page.waitForTimeout(100)
+        assert.deepEqual(await pixel(),normal)
+      }
+      await page.tap('#pause')
+      await page.setInputFiles('#file',{name:'test.smc',mimeType:'application/octet-stream',buffer:Buffer.concat([Buffer.alloc(512),cart(true)])})
+      await page.waitForFunction(()=>snes.fps<51 && !loading,null,{timeout:4000})
+      await page.reload()
+      await page.waitForFunction(()=>snes && snes.fps<51)
+      await upload({'game.nes':rom})
+      await page.waitForFunction(()=>!snes && !!nes.rom)
+      assert(await page.isHidden('[data-id="10"]'))
+      await page.evaluate(()=>localStorage.clear())
       assert.deepEqual(errors,[])
     }
     await page.addInitScript(()=>{

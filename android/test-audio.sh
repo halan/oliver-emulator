@@ -54,6 +54,25 @@ device shell dumpsys audio >dist/audio.txt
 device shell dumpsys media.audio_flinger >dist/mixer.txt
 device logcat -d -t 300 | grep -E 'chromium|AudioTrack|AndroidRuntime' | tail -12 || true
 grep 'state:started.*USAGE_MEDIA' dist/audio.txt
+if [[ "$zipfile" == dist/test.zip ]]; then
+  cp dist/android-play.png dist/android-snes.png
+  device shell input swipe "$((w*88/100))" "$((h*60/100))" "$((w*88/100))" "$((h*60/100))" 2000 &
+  hold=$!
+  sleep 0.6
+  device exec-out screencap -p >dist/android-snes-x.png
+  wait "$hold"
+  python3 - <<'PYTHON'
+from PIL import Image
+def center(name):
+    image=Image.open('dist/'+name+'.png')
+    return image.getpixel((image.width//2,image.height//2))[:3]
+normal=center('android-snes')
+held=center('android-snes-x')
+print(normal,held)
+assert normal==(49,166,206) and held!=normal
+PYTHON
+  exit 0
+fi
 grep -A 8 'Signal power history (resolution: 50' dist/mixer.txt
 python3 - <<'PYTHON'
 import re
