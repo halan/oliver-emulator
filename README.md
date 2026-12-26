@@ -16,9 +16,17 @@ Os portáteis usam [mGBA em WebAssembly](https://github.com/wasm-gaming/mGBA-was
 
 O N64 requer WebGL 2 e uma reserva de memória de 512 MB para o núcleo. Pode ficar lento em tablets, inclusive no Fire HD 10. O aplicativo não depende do Google Play. A geração do Fire e a versão do WebView influenciam a compatibilidade.
 
+## Biblioteca
+
+Abra **Biblioteca → Escolher pasta** e selecione a pasta dos jogos. O app verifica subpastas, lê ZIPs, ignora arquivos incompatíveis e reúne cópias idênticas. Busque pelo nome, filtre por console e toque na capa para jogar. No Mac e no Android, a pasta fica salva. Use **Atualizar** depois de adicionar jogos. No navegador, selecione a pasta novamente para incluir arquivos novos.
+
+Para usar uma capa local, coloque uma imagem PNG, JPG ou WebP ao lado do jogo com o mesmo nome antes da extensão. A opção **Capas online** vem ligada e consulta o [Libretro no GitHub](https://github.com/libretro-thumbnails) pelo nome do jogo e console quando não há imagem local ou em cache. A ROM fica no aparelho. Desmarque a opção antes de selecionar a pasta se quiser evitar essas consultas. As capas encontradas ficam disponíveis offline. Quando não há correspondência, aparece o título.
+
 ## Mac
 
 Baixe [Oliver-Mac-arm64.zip](https://github.com/halan/oliver-emulator/releases/latest/download/Oliver-Mac-arm64.zip) e extraia Oliver Arcade.app. A assinatura é local, sem notarização da Apple. Use ⌘O ou o botão ROM para abrir um jogo. No teclado do N64, as setas controlam a direção, C aciona Z e I/K/J/L acionam os quatro botões C. Q/W são os ombros L/R.
+
+No Mac, **Jogos → Catálogo Emurom** (⌘D) abre uma janela separada. A integração é experimental e depende do site oferecer um download compatível. Confirme apenas arquivos que você tem autorização para baixar. Para incluir os arquivos salvos na biblioteca, escolha a pasta Oliver Arcade em Downloads.
 
 ## Android
 
@@ -45,6 +53,8 @@ Instale o Chromium com `npx playwright-core install chromium`. Gere a variante p
 O teste de ritmo simula 60, 90 e 120 Hz e uma interrupção. O cartucho sintético de SNES em `test-cartridge.js` muda a cor de fundo de acordo com o controle. Para testar no AVD 1280 × 800, gere o APK público, execute `node test-cartridge.js` e rode `npm run check -- --android dist/test.zip` com Python 3 e Pillow disponíveis.
 
 Use `npm run check -- --extra` para gerar os cartuchos sintéticos de GBC, GBA e N64 e verificar a cor renderizada no Chromium. Para o WebKit do Mac, compile `swiftc macos/check.swift -o dist/check-mac` e rode `npm run check -- --mac` depois de gerar o app e os cartuchos de teste. Para Android, use `npm run check -- --android dist/test-z64.zip` ou troque z64 por gba ou gbc. Os testes não medem a velocidade de jogos comerciais.
+
+Depois de gerar o app Mac e rodar o teste extra, use `node build.js '' dist/new.html` e `npm run check -- --library caminho/mario3.zip` com um ZIP local de Super Mario Bros. 3 para criar a pasta de teste em dist. Use `npm run check -- --android library` no AVD. No Mac, compile `swiftc macos/LibraryCheck.swift macos/Library.swift -o dist/library-check` e execute `npm run check -- --mac-library`.
 
 ## Áudio
 

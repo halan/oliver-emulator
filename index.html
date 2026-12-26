@@ -88,8 +88,16 @@ body:not(.snes) [data-id="8"],body:not(.snes) [data-id="9"],body:not(.snes):not(
 .n64 #actions{align-self:end;width:min(33vw,17vh);margin:0 6vw 1vh 0}
 .n64 footer [data-id="10"],.n64 footer [data-id="11"]{bottom:auto}
 }
+/*LIBRARY_CSS*/
 </style>
-<header><strong>OLIVER</strong><button id="pick">ROM</button><input hidden type="file" id="file"><button id="testSound">Teste de som</button><button id="sound">Som ligado</button><button id="pause">Pausa</button><button id="full">Tela cheia</button></header>
+<header><strong>OLIVER</strong><button id="libraryButton">Biblioteca</button><button id="pick">ROM</button><input hidden type="file" id="file"><button id="testSound">Teste de som</button><button id="sound">Som ligado</button><button id="pause">Pausa</button><button id="full">Tela cheia</button></header>
+<section id="library" hidden>
+<div class="row"><div class="push"><strong>OLIVER ARCADE</strong><h1>Biblioteca</h1><span id="folderName">Escolha a pasta dos jogos</span></div><button id="chooseFolder">Escolher pasta</button><button id="rescan">Atualizar</button><button id="closeLibrary">Voltar</button></div>
+<input type="file" id="folders" hidden webkitdirectory multiple>
+<div class="row"><input type="search" id="searchGames" aria-label="Buscar jogo" placeholder="Buscar jogo"><select id="consoleFilter" aria-label="Console"><option value="">Todos os consoles</option></select><label><input type="checkbox" id="online" checked> Capas online</label></div>
+<div class="row"><span id="libraryCount" class="push">Nenhuma pasta selecionada</span><small>Capas locais primeiro. A busca online envia o nome do jogo e o console ao Libretro no GitHub.</small></div>
+<div id="games"></div>
+</section>
 <section id="diagnostics" hidden>
 <output id="report"></output>
 <button id="media">Android</button>

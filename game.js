@@ -223,6 +223,7 @@ stick.onpointermove=moveStick
 stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=resetStick
 const keys={KeyI:12,KeyK:13,KeyJ:14,KeyL:15,KeyC:2,KeyX:0,KeyZ:1,KeyS:8,KeyA:9,KeyQ:10,KeyW:11,ShiftLeft:2,ShiftRight:2,Enter:3,ArrowUp:4,ArrowDown:5,ArrowLeft:6,ArrowRight:7}
 document.onkeydown=e=>{
+  if(!$('#library').hidden){if(e.code==='Escape')closeShelf();return}
   if(e.code==='Space'||e.code in keys){
     e.preventDefault()
     if(e.repeat)return
@@ -337,7 +338,8 @@ async function useRom(archive,index){
         localStorage.setItem(key,'indexed')
       }else localStorage.setItem(key,btoa(binaryString(bytes)))
     }catch{alert('O jogo abriu, mas não foi possível guardar a ROM.')}
-  }catch(error){showError(error)}finally{busy(false)}
+    return true
+  }catch(error){showError(error);return false}finally{busy(false)}
 }
 file.onchange=async()=>{
   const f=file.files[0]
@@ -350,6 +352,7 @@ file.onchange=async()=>{
   }catch(error){showError(error)}
 }
 async function importBytes(bytes){
+  if(!shelf.hidden)closeShelf()
   closeChoices()
   try{
     const archive=openArchive(bytes,fflate.unzipSync)

@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.com.halan.oliveremu">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
   <application android:label="Oliver Arcade" android:icon="@drawable/console" android:allowBackup="false"
       android:hardwareAccelerated="true" android:largeHeap="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
     <activity android:name=".MainActivity" android:screenOrientation="sensorLandscape"

@@ -10,6 +10,7 @@ import android.webkit.*;
 public final class MainActivity extends Activity {
     private WebView game;
     private GameAudio audio;
+    private Library library;
     private ValueCallback<Uri[]> pending;
 
     @Override public void onCreate(Bundle state) {
@@ -17,6 +18,8 @@ public final class MainActivity extends Activity {
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         audio = new GameAudio(getSystemService(android.media.AudioManager.class));
         game = new WebView(this);
+        library = new Library(this,game);
+        game.addJavascriptInterface(library,"OliverLibrary");
         game.addJavascriptInterface(audio, "OliverAudio");
         WebSettings settings = game.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -48,6 +51,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int status, Intent data) {
         super.onActivityResult(code, status, data);
+        if (code == 2) library.picked(status == RESULT_OK ? data : null);
         if (code == 1 && pending != null) {
             Uri uri = status == RESULT_OK && data != null ? data.getData() : null;
             pending.onReceiveValue(uri != null && "content".equals(uri.getScheme()) ? new Uri[]{uri} : null);
@@ -74,6 +78,7 @@ public final class MainActivity extends Activity {
         game.onResume();
     }
     @Override protected void onDestroy() {
+        library.close();
         game.destroy();
         super.onDestroy();
     }

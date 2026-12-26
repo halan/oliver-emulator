@@ -4,6 +4,8 @@ import WebKit
 final class Oliver: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate {
     var window: NSWindow!
     var web: WKWebView!
+    lazy var catalog=Catalog(player:web)
+    @objc func browse(){catalog.show()}
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         let appMenu = NSMenu()
@@ -12,6 +14,10 @@ final class Oliver: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationD
         appMenu.addItem(withTitle: "Abrir ROM ou ZIP…", action: #selector(openGame), keyEquivalent: "o").target = self
         appMenu.addItem(withTitle: "Tela cheia", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f").keyEquivalentModifierMask = [.control,.command]
         appMenu.addItem(withTitle: "Sair do Oliver Arcade", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let games=NSMenu()
+        menu.addItem(withTitle:"Jogos",action:nil,keyEquivalent:"").submenu=games
+        games.addItem(withTitle:"Catálogo Emurom…",action:#selector(browse),keyEquivalent:"d").target=self
+        games.addItem(withTitle:"Abrir ROM ou ZIP…",action:#selector(openGame),keyEquivalent:"o").target=self
         NSApp.mainMenu = menu
         window = NSWindow(contentRect: NSRect(x:0,y:0,width:1120,height:710),
                           styleMask:[.titled,.resizable,.closable,.miniaturizable], backing:.buffered, defer:false)
@@ -19,6 +25,7 @@ final class Oliver: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationD
         window.contentMinSize = NSSize(width:760,height:480)
         window.center()
         let config = WKWebViewConfiguration()
+        config.userContentController.addScriptMessageHandler(Library(),contentWorld:.page,name:"library")
         config.mediaTypesRequiringUserActionForPlayback = []
         web = WKWebView(frame: window.contentView!.bounds, configuration:config)
         web.uiDelegate = self

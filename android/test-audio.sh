@@ -18,14 +18,17 @@ apk=dist/Oliver-Pessoal.apk
 if [[ -n "$zipfile" ]]; then
   apk=dist/Oliver-NES.apk
   sleep 5
+  if [[ "$zipfile" != library ]]; then
   device shell mkdir -p /sdcard/Download
   device push "$zipfile" /sdcard/Download/OliverTest.zip
   device shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/OliverTest.zip
+  fi
 fi
 device install --no-incremental -r "$apk"
 device shell am start -W -n br.com.halan.oliveremu/.MainActivity
 sleep 3
 device exec-out screencap -p >dist/android-start.png
+if [[ "$zipfile" == library ]]; then source android/test-library.sh; exit 0; fi
 read -r w h <<< "$(device shell wm size | head -1 | sed 's/.*: //;s/x/ /' | tr -d '\r')"
 device shell input tap "$((w/2))" "$((h/2))"
 if [[ -n "$zipfile" ]]; then

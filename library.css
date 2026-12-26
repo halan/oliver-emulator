@@ -1,0 +1,23 @@
+#library{position:fixed;inset:0;z-index:8;background:linear-gradient(145deg,#182f48,#0b172a 60%);overflow:auto;touch-action:pan-y;padding:clamp(16px,4vw,52px);font-weight:500}
+#library *{touch-action:pan-y}
+#library h1{font-size:clamp(26px,4vw,40px);margin:6px 0 12px;letter-spacing:-1px}
+#library .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#library .push{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+#library button{box-shadow:inset 0 0 0 1px #ffffff15}
+#library button:disabled{opacity:.5}
+#library button:hover,#library button:focus-visible{outline:2px solid #61eadb;outline-offset:3px}
+#library #chooseFolder{background:#62efda;color:#0b2730;font-weight:750}
+#library input,#library select{font:inherit;border:1px solid #ffffff33;border-radius:12px;background:#09182c;color:white;padding:11px}
+#library #searchGames{min-width:150px;flex:1}
+#library input::placeholder{color:#a3b9d0}
+#library small,#libraryCount,#folderName{color:#b4cde0;font-size:14px}
+#library input[type=checkbox]{accent-color:#62efda;width:18px;height:18px;vertical-align:middle}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,40vw),1fr));gap:26px 18px;margin-top:24px}
+#games:has(.gameCard:only-child){grid-template-columns:min(235px,70vw)}
+#library .gameCard{background:transparent;box-shadow:none;border-radius:12px;display:flex;flex-direction:column;gap:6px;padding:0;text-align:left;overflow-wrap:anywhere}
+.boxArt{width:100%;aspect-ratio:4/5;background:radial-gradient(circle at 70% 0%,#365977,#142b43);box-shadow:0 8px 20px #0003,inset 0 0 0 1px #ffffff26;display:grid;place-items:center;border-radius:12px;overflow:hidden;text-align:center;font-weight:850;font-size:20px;color:#9ff8e9;position:relative;margin-bottom:6px}
+.boxArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#091426}
+#library .gameCard b{font-size:16px}
+#library small{line-height:1.45}
+#library label{cursor:pointer}
+@media(max-width:740px){header strong{display:none}header{justify-content:center;gap:5px}header button{padding:9px;font-size:13px}}

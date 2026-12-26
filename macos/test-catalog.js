@@ -1,0 +1,16 @@
+const http=require('node:http')
+const fs=require('node:fs')
+const {spawn}=require('node:child_process')
+const {zipSync}=require('fflate')
+const fixture=zipSync({'test.sfc':require('../test-cartridge')()})
+fs.writeFileSync('dist/catalog-test.zip',fixture)
+const server=http.createServer((req,res)=>{
+  const payload=req.url==='/valid'?fixture:Buffer.from('<html>Oops</html>')
+  console.log(req.url,payload.length)
+  res.writeHead(200,{'Content-Type':'application/zip','Content-Length':payload.length,'Content-Disposition':'attachment; filename="OliverTest.zip"'})
+  res.end(payload)
+})
+server.listen(0,'127.0.0.1',()=>{
+  const run=spawn('dist/catalog-check',['http://127.0.0.1:'+server.address().port],{stdio:'inherit'})
+  run.on('exit',code=>{server.close();process.exitCode=code??1})
+})
