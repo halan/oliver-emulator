@@ -13,7 +13,7 @@ name=Oliver-NES
 if [[ $# -gt 0 ]]; then name=Oliver-Pessoal; fi
 node build.js "${1:-}" "$tmp/assets/index.html"
 aapt2 compile --dir android/res -o "$tmp/res.zip"
-aapt2 link -I "$platform" --manifest android/AndroidManifest.xml --version-name 1.0.0 --version-code 10000 -A "$tmp/assets" -o "$tmp/app.apk" "$tmp/res.zip"
+aapt2 link -I "$platform" --manifest android/AndroidManifest.xml --version-name 1.1.0 --version-code 10100 -A "$tmp/assets" -o "$tmp/app.apk" "$tmp/res.zip"
 javac -source 8 -target 8 -bootclasspath "$platform" -d "$tmp/classes" android/MainActivity.java
 d8 --release --min-api 26 --lib "$platform" --output "$tmp/dex" "$tmp"/classes/br/com/halan/oliveremu/*.class
 zip -qj "$tmp/app.apk" "$tmp/dex/classes.dex"

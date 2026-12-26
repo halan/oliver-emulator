@@ -5,7 +5,7 @@ Emulador de Nintendinho para Android 8 ou posterior, com controles multitoque e 
 ## Instalação
 
 1. Baixe [Oliver-NES.apk](https://github.com/halan/oliver-emulator/releases/latest/download/Oliver-NES.apk) no tablet e instale.
-2. Toque em **Abrir .nes** e escolha sua ROM descompactada, de até 4 MB. O APK público não contém jogos.
+2. Toque em **Abrir .nes ou .zip**. Escolha uma ROM de até 4 MB ou um ZIP sem senha de até 16 MB. Se houver vários jogos, selecione um na lista. A extração ocorre no aparelho com [fflate](https://github.com/101arrowz/fflate) (MIT). O APK público não contém jogos.
 3. Toque em **Jogar** e use **Start** na tela do jogo. Para trocar de jogo, toque em **ROM**.
 
 O app tenta guardar a última ROM no armazenamento local da WebView. O progresso da partida se perde ao encerrar o app. A compatibilidade depende do mapper e da versão da WebView.
@@ -16,7 +16,7 @@ Com Node.js 22 ou mais recente, execute `npm ci` e `npm run build`. Abra Oliver.
 
 Para Android, configure JAVA_HOME (JDK 17) e ANDROID_HOME (SDK 35 e Build Tools 35.0.0). Execute `bash android/build.sh`. O resultado fica em dist/Oliver-NES.apk. Guarde uma cópia privada de .android-signing para assinar atualizações.
 
-Para uso local com Super Mario Bros. 3 (USA Rev 1), passe o caminho do arquivo .nes como argumento a `npm run build --` ou a `bash android/build.sh`. Essa variante avança a abertura automaticamente e inclui a ROM. Mantenha esses arquivos privados. As duas variantes usam o mesmo identificador de aplicativo.
+Para uso local com Super Mario Bros. 3 (USA Rev 1), passe o caminho do arquivo .nes ou .zip com uma única ROM como argumento a `npm run build --` ou a `bash android/build.sh`. Essa variante avança a abertura automaticamente e inclui a ROM. Mantenha esses arquivos privados. As duas variantes usam o mesmo identificador de aplicativo.
 
 ## Testes
 

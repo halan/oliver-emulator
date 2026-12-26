@@ -56,6 +56,7 @@ function press(source,ids=[]){
   }
 }
 function toggle(){
+  if(!choices.hidden)closeChoices()
   if(!nes.rom){file.click();return}
   running=!running
   $('aside').hidden=running
@@ -77,7 +78,7 @@ function toggle(){
     }catch{audio=null}
   }
   audio?.resume()
-  if(!started && bundled){
+  if(!started && personal){
     started=true
     nes.buttonDown(1,3)
     for(let i=0;i<5;i++) nes.frame()
@@ -133,17 +134,19 @@ window.onblur=()=>{if(running)toggle()}
 document.onvisibilitychange=()=>{if(document.hidden&&running)toggle()}
 const file=$('#file')
 const key='oliver.nes'
-$('#pick').hidden=!!bundled
+let personal=false
+const choices=$('#choices')
 $('#pick').onclick=()=>{
   if(running) toggle()
   file.click()
 }
 function load(data){
+  personal=data===bundled
   const rom=atob(data)
   if(rom.slice(0,4)!=='NES\x1a' || rom.length<16+16384*rom.charCodeAt(4)+8192*rom.charCodeAt(5)) throw Error()
   nes.loadROM(rom)
   started=false
-  if(bundled){
+  if(personal){
     // Skip the curtain only for the personal build.
     for(let i=0;i<9;i++) nes.frame()
     nes.buttonDown(1,3)
@@ -157,30 +160,55 @@ function load(data){
 }
 function empty(){
   nes.rom=null
-  $('#play').textContent='Abrir .nes'
+  $('#play').textContent='Abrir .nes ou .zip'
   $('#pause').hidden=true
+}
+function closeChoices(){
+  choices.hidden=true
+  choices.onchange=null
+  choices.replaceChildren()
+  $('#play').hidden=false
+}
+function showError(error){
+  alert(error.code || !(error instanceof Error) ? 'Não foi possível ler o arquivo. Confira o ZIP ou a ROM.' : error.message || 'ROM incompatível.')
+}
+function useRom(archive,index){
+  const bytes=archive.read(index)
+  let binary=''
+  for(let i=0;i<bytes.length;i+=8192)
+    binary+=String.fromCharCode(...bytes.subarray(i,i+8192))
+  const data=btoa(binary)
+  load(data)
+  try{localStorage.setItem(key,data)}catch{alert('O jogo abriu, mas não foi possível guardar a ROM.')}
 }
 file.onchange=async()=>{
   const f=file.files[0]
   if(!f)return
   file.value=''
+  closeChoices()
   try{
-    if(f.size>4*1024*1024)throw Error()
-    const reader=new FileReader()
-    const data=await new Promise((resolve,reject)=>{
-      reader.onload=()=>resolve(reader.result.split(',')[1])
-      reader.onerror=reject
-      reader.readAsDataURL(f)
-    })
-    load(data)
-    try{localStorage.setItem(key,data)}catch{alert('O jogo abriu, mas não foi possível guardar a ROM.')}
-  }catch{
-    empty()
-    alert('Escolha uma ROM .nes compatível e descompactada de até 4 MB.')
-  }
+    if(f.size>16*1024*1024)throw Error('O arquivo ultrapassa 16 MB.')
+    const archive=openArchive(new Uint8Array(await f.arrayBuffer()),fflate.unzipSync)
+    if(archive.names.length<2)return useRom(archive,0)
+    choices.add(new Option('Escolha um jogo…',''))
+    archive.names.forEach((name,i)=>choices.add(new Option(name,String(i))))
+    choices.add(new Option('Cancelar','cancel'))
+    $('#play').hidden=true
+    choices.hidden=false
+    choices.onchange=()=>{
+      const value=choices.value
+      closeChoices()
+      if(value && value!=='cancel'){
+        try{useRom(archive,Number(value))}catch(error){showError(error)}
+      }
+    }
+  }catch(error){showError(error)}
 }
 try{
-  const data=bundled || localStorage.getItem(key)
+  const data=localStorage.getItem(key) || bundled
   if(data) load(data)
   else empty()
-}catch{empty()}
+}catch{
+  if(bundled)load(bundled)
+  else empty()
+}

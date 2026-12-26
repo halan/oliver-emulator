@@ -17,6 +17,7 @@ main{grid-column:2;grid-row:2;width:min(100%,calc((100vh - 134px)*1.06667));widt
 canvas{display:block;width:100%;image-rendering:pixelated;background:black}
 aside{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#07112466}
 [hidden]{display:none}
+#choices{max-width:94%;padding:12px;font-size:16px;border-radius:10px}
 #play{background:#ffcf56;color:#16243c;box-shadow:0 5px #bd7732;font-size:clamp(18px,3vw,32px);padding:.5em 1.3em}
 #pad,#actions{width:min(90%,34vh,300px);aspect-ratio:1;display:grid;align-self:end;margin-bottom:4vh}
 #pad{grid-template:repeat(3,1fr)/repeat(3,1fr);background:#0d192c;border-radius:50%;padding:3%}
@@ -42,14 +43,19 @@ header{gap:4px}header button{font-size:13px;padding:6px}strong{font-size:15px;le
 </style>
 <header><strong>OLIVER</strong><button id="pick" hidden>ROM</button><input hidden type="file" id="file"><button id="sound">Som ligado</button><button id="pause">Pausa</button><button id="full">Tela cheia</button></header>
 <div id="pad"><button data-id="4">▲</button><button data-id="6">◀</button><button data-id="7">▶</button><button data-id="5">▼</button></div>
-<main><canvas width="256" height="240"></canvas><aside><button id="play">▶ Jogar</button></aside></main>
+<main><canvas width="256" height="240"></canvas><aside><button id="play">▶ Jogar</button><select id="choices" hidden aria-label="Jogo no ZIP"></select></aside></main>
 <div id="actions"><button data-id="1">B</button><button data-id="0">A</button></div>
 <footer><button data-id="2">SELECT</button><button data-id="3">START</button></footer>
 <!-- JSNES 3.1.0 by Ben Firshman and contributors
 /*LICENSE*/
+fflate 0.8.4
+/*MIT*/
 -->
 <script>
 /*CORE*/
+</script>
+<script>
+/*ZIP*/
 </script>
 <script>
 const bundled = 'ROM_DATA'
